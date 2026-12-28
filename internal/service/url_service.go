@@ -66,6 +66,7 @@ var reservedCodes = map[string]bool{
 	"stats":    true,
 	"analytics": true,
 	"redirect": true,
+	"mcp": true,
 }
 
 // validateCustomShortCode validates a custom short code
