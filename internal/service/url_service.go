@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -13,6 +15,10 @@ import (
 	"shortly-be/internal/models"
 	"shortly-be/internal/repository"
 )
+
+var ErrInvalidURL = errors.New("invalid URL")
+
+const maxURLLength = 2048
 
 // URLService defines the interface for URL business logic
 type URLService interface {
@@ -66,6 +72,33 @@ var reservedCodes = map[string]bool{
 	"stats":    true,
 	"analytics": true,
 	"redirect": true,
+	"mcp": true,
+}
+
+// validate the input url
+func (s *urlService) validateURL(raw string) (string, error) {
+	cleaned := strings.TrimSpace(raw)
+
+	if cleaned == "" {
+		return "", fmt.Errorf("%w: URL is required", ErrInvalidURL)
+	}
+	if len(cleaned) > maxURLLength {
+		return "", fmt.Errorf("%w: must be at most %d characters", ErrInvalidURL, maxURLLength)
+	}
+
+	parsed, err := url.Parse(cleaned)
+
+	if err != nil {
+		return "", fmt.Errorf("%w: Invalid URL", ErrInvalidURL)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return "", fmt.Errorf("%w: must start with http:// or https://", ErrInvalidURL)
+	}
+	if parsed.Hostname() == "" {
+		return "", fmt.Errorf("%w: must include a domain", ErrInvalidURL)
+	}
+
+	return cleaned, nil
 }
 
 // validateCustomShortCode validates a custom short code
@@ -149,6 +182,11 @@ func (s *urlService) checkShortCodeAvailability(shortCode string) (bool, error) 
 
 // CreateShortURL creates a new short URL
 func (s *urlService) CreateShortURL(req *models.CreateURLRequest, userID *string, baseURL string) (*models.CreateURLResponse, error) {
+	cleanedURL, err := s.validateURL(req.URL)
+	if err != nil {
+		return nil, err
+	}
+
 	// Validate expiration time if provided
 	// Allow a 2-second buffer to account for network latency and processing time
 	if req.ExpiresAt != nil && req.ExpiresAt.Before(time.Now().Add(-2*time.Second)) {
@@ -156,8 +194,7 @@ func (s *urlService) CreateShortURL(req *models.CreateURLRequest, userID *string
 	}
 
 	var shortCode string
-	var err error
-
+	
 	// If custom short code is provided, validate and use it
 	if req.ShortCode != nil && *req.ShortCode != "" {
 		customCode := strings.TrimSpace(*req.ShortCode)
@@ -203,7 +240,7 @@ func (s *urlService) CreateShortURL(req *models.CreateURLRequest, userID *string
 	}
 
 	// Create the URL with the determined short code
-	url, err := s.repo.Create(shortCode, req.URL, userID, req.ExpiresAt)
+	url, err := s.repo.Create(shortCode, cleanedURL, userID, req.ExpiresAt)
 	if err != nil {
 		// Check if it's a unique constraint violation (shouldn't happen if we checked, but handle it)
 		if strings.Contains(err.Error(), "unique") || strings.Contains(err.Error(), "duplicate") {

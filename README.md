@@ -36,20 +36,8 @@ A high-performance URL shortening service built with Go, featuring JWT authentic
    ```
 
 3. Set up environment variables
-   Create a `.env` file:
-   ```env
-   DATABASE_URL=postgres://user:password@localhost:5432/shortly?sslmode=disable
-   BASE_URL=http://localhost:8080
-   FRONTEND_URL=http://localhost:3000
-   REDIS_URL=redis://localhost:6379
-   JWT_SECRET=your-super-secret-jwt-key-change-in-production
-   JWT_TTL_HOURS=24
-   RATE_LIMIT_RPS=10
-   RATE_LIMIT_BURST=20
-   RATE_LIMIT_AUTH_RPS=5
-   RATE_LIMIT_AUTH_BURST=10
-   RATE_LIMIT_SHORTEN_RPS=2
-   RATE_LIMIT_SHORTEN_BURST=5
+   ```bash
+   cp .env.example .env
    ```
 
 4. Create PostgreSQL database

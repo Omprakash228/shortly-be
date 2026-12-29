@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -53,6 +54,13 @@ func (sc *ShortenerController) CreateShortURL(c *gin.Context) {
 
 	response, err := sc.urlService.CreateShortURL(&req, &userID, sc.baseURL)
 	if err != nil {
+		if errors.Is(err, service.ErrInvalidURL) {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": err.Error(),
 		})

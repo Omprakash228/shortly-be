@@ -21,6 +21,10 @@ func main() {
 	// Load configuration
 	cfg := config.Load()
 
+	if cfg.JWTSecret == "" {
+		log.Fatal("JWT Secret cannot be empty")
+	}
+
 	// Connect to database
 	db, err := database.NewConnection(cfg.DatabaseURL)
 	if err != nil {
@@ -116,7 +120,9 @@ func main() {
 	}
 
 	// Start the server on port 8080
-	log.Println("Server starting on http://localhost:8080")
-	router.Run(":8080")
+	log.Printf("Server starting on http://localhost:%s", cfg.Port)
+	if err := router.Run(":"+cfg.Port); err != nil {
+		log.Fatalf("Failed to start the server: %v", err)
+	}
 }
 

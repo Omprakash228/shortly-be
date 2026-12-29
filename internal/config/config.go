@@ -9,6 +9,7 @@ import (
 )
 
 type Config struct {
+	Port				  string // app port
 	DatabaseURL           string
 	BaseURL               string // Backend base URL
 	FrontendURL           string // Frontend base URL (for QR codes and short URLs)
@@ -31,6 +32,7 @@ func Load() *Config {
 	}
 
 	return &Config{
+		Port: 				   getEnv("PORT", "8080"),
 		DatabaseURL:           getEnv("DATABASE_URL", ""),
 		BaseURL:               getEnv("BASE_URL", ""),
 		FrontendURL:           getEnv("FRONTEND_URL", ""),
